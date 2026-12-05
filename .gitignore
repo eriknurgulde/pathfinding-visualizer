@@ -2,5 +2,7 @@ target/
 .idea/
 *.iml
 out/
-data/app.log
 Endterm.docx
+data/app.log*
+data/autosave.maze*
+data/settings.properties
