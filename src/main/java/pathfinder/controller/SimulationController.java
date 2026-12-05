@@ -4,6 +4,8 @@ import pathfinder.algorithm.AlgorithmFactory;
 import pathfinder.algorithm.PathfindingAlgorithm;
 import pathfinder.algorithm.SearchObserver;
 import pathfinder.exceptions.NoPathFoundException;
+import pathfinder.io.HistoryManager;
+import pathfinder.model.RunRecord;
 import pathfinder.model.Grid;
 import pathfinder.model.Position;
 import pathfinder.model.SearchResult;
@@ -13,6 +15,8 @@ import pathfinder.view.StatusBar;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
@@ -44,6 +48,7 @@ public class SimulationController {
     // volatile: written by the GUI thread (slider), read by the worker thread.
     private volatile int delayMillis;
     private SearchWorker worker;
+    private final HistoryManager history = new HistoryManager();
     private Consumer<Boolean> runningListener = running -> { };
 
     public SimulationController(Grid grid, GridPanel view, StatusBar statusBar, EditorController editor) {
@@ -113,6 +118,8 @@ public class SimulationController {
 
         private final PathfindingAlgorithm algorithm;
         private final Grid snapshot;
+        private volatile long computeMicros;
+        private volatile long sleptNanos;   // time spent in animation delays, subtracted from the run time
 
         SearchWorker(PathfindingAlgorithm algorithm, Grid snapshot) {
             this.algorithm = algorithm;
@@ -122,7 +129,10 @@ public class SimulationController {
         /** Runs on the background thread. */
         @Override
         protected SearchResult doInBackground() throws Exception {
-            return algorithm.search(snapshot, this);
+            long begin = System.nanoTime();
+            SearchResult result = algorithm.search(snapshot, this);
+            computeMicros = Math.max(0, (System.nanoTime() - begin - sleptNanos) / 1000);
+            return result;
         }
 
         @Override
@@ -135,7 +145,9 @@ public class SimulationController {
             publish(new SearchStep(SearchStep.Type.VISITED, p));
             int delay = delayMillis;
             if (delay > 0) {
+                long t = System.nanoTime();
                 Thread.sleep(delay);
+                sleptNanos += System.nanoTime() - t;
             }
         }
 
@@ -150,6 +162,18 @@ public class SimulationController {
             }
         }
 
+        /** A history failure must never break a successful search, so it is only logged. */
+        private void saveRecord(SearchResult result) {
+            RunRecord record = new RunRecord(result.algorithmName(), snapshot.getRows(), snapshot.getCols(),
+                    result.visitedCount(), result.pathLength(), result.pathCost(), computeMicros,
+                    LocalDateTime.now().withNano(0));
+            try {
+                history.append(record);
+            } catch (IOException e) {
+                LOGGER.log(Level.WARNING, "Could not save run history", e);
+            }
+        }
+
         /** Runs on the EDT when the search finished, failed or was cancelled. */
         @Override
         protected void done() {
@@ -161,6 +185,7 @@ public class SimulationController {
                 view.showPath(result.path());
                 statusBar.showMessage(String.format("%s: path length %d, cost %d, explored %d cells",
                         result.algorithmName(), result.pathLength(), result.pathCost(), result.visitedCount()));
+                saveRecord(result);
             } catch (CancellationException e) {
                 statusBar.showMessage("Search stopped");
             } catch (InterruptedException e) {

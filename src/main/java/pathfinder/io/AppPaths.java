@@ -17,6 +17,7 @@ public final class AppPaths {
     public static final Path AUTOSAVE_BACKUP = DATA_DIR.resolve("autosave.maze.bak");
     public static final Path SETTINGS = DATA_DIR.resolve("settings.properties");
     public static final Path LOG_FILE = DATA_DIR.resolve("app.log");
+    public static final Path HISTORY = DATA_DIR.resolve("history.csv");
 
     private AppPaths() {
     }

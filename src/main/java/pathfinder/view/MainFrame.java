@@ -4,6 +4,7 @@ import pathfinder.controller.EditTool;
 import pathfinder.controller.EditorController;
 import pathfinder.controller.FileController;
 import pathfinder.controller.SimulationController;
+import pathfinder.io.HistoryManager;
 import pathfinder.io.SettingsManager;
 import pathfinder.model.Grid;
 
@@ -154,6 +155,9 @@ public class MainFrame extends JFrame {
                 e -> simulation.start(controlPanel.getSelectedAlgorithm())));
         runMenu.add(item("Stop", KeyEvent.VK_ESCAPE, 0, e -> simulation.stop()));
         runMenu.add(item("Clear path", 0, 0, e -> simulation.clearPath()));
+        runMenu.addSeparator();
+        runMenu.add(item("Statistics...", KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK,
+                e -> new StatsDialog(this, new HistoryManager()).setVisible(true)));
 
         JMenu helpMenu = new JMenu("Help");
         helpMenu.add(item("About", 0, 0, e -> JOptionPane.showMessageDialog(this,
