@@ -19,9 +19,10 @@ public class Grid {
     /** Row/column offsets for the 4 neighbours: up, right, down, left. */
     private static final int[][] DIRECTIONS = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};
 
-    private final int rows;
-    private final int cols;
-    private final CellType[][] cells;
+    // Not final: restore() can replace the whole maze, even with a different size (loading a file).
+    private int rows;
+    private int cols;
+    private CellType[][] cells;
     private Position start;
     private Position end;
 
@@ -137,9 +138,50 @@ public class Grid {
         return true;
     }
 
+    /**
+     * Moves both endpoints at once (used by maze generators and file loading,
+     * where moving one first could collide with the old position of the other).
+     *
+     * @throws IllegalArgumentException if they are equal or outside the grid
+     */
+    public void setEndpoints(Position newStart, Position newEnd) {
+        if (!isInBounds(newStart) || !isInBounds(newEnd) || newStart.equals(newEnd)) {
+            throw new IllegalArgumentException("Invalid start/end: " + newStart + ", " + newEnd);
+        }
+        start = newStart;
+        end = newEnd;
+        cells[start.row()][start.col()] = CellType.EMPTY;
+        cells[end.row()][end.col()] = CellType.EMPTY;
+        fireGridChanged();
+    }
+
     /** Removes every wall and mud cell, keeping start and end. */
     public void clear() {
-        fillWith(CellType.EMPTY);
+        fill(CellType.EMPTY);
+    }
+
+    /** Sets every cell to {@code type}; the start and end cells always stay empty. */
+    public void fill(CellType type) {
+        fillWith(type);
+        cells[start.row()][start.col()] = CellType.EMPTY;
+        cells[end.row()][end.col()] = CellType.EMPTY;
+        fireGridChanged();
+    }
+
+    /**
+     * Replaces this grid's contents (size, cells, start, end) with a copy of
+     * {@code source}. Used by undo/redo, maze generation and loading. The grid
+     * object stays the same, so every view and controller keeps working with it.
+     */
+    public void restore(Grid source) {
+        rows = source.rows;
+        cols = source.cols;
+        cells = new CellType[rows][];
+        for (int r = 0; r < rows; r++) {
+            cells[r] = source.cells[r].clone();
+        }
+        start = source.start;
+        end = source.end;
         fireGridChanged();
     }
 
