@@ -30,8 +30,8 @@ Java 17 (JDK) and Maven 3.9 (only for the command-line build).
 | Action | How |
 |---|---|
 | Paint / erase | left / right mouse button (drag) |
-| Move start / end | choose the tool, click a cell |
-| Algorithm 1-5 | keys `1`-`5` |
+| Move start / end | pick the Start/End tool (4/5), click a cell |
+| Select tool (wall, mud, erase, start, end) | keys `1`-`5` |
 | Run / Stop | `F5` / `Esc` |
 | Undo / Redo | `Ctrl+Z` / `Ctrl+Y` |
 | New / Open / Save | `Ctrl+N` / `Ctrl+O` / `Ctrl+S` |

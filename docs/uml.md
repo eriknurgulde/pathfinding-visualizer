@@ -14,8 +14,10 @@ classDiagram
     class AbstractSearch {
         <<abstract>>
         +search(Grid, SearchObserver) SearchResult  «final template»
+        #resetFrontier()*
         #addToFrontier()*
-        #nextFromFrontier()*
+        #pollFrontier()*
+        #isFrontierEmpty()*
     }
     class PriorityQueueSearch
     PathfindingAlgorithm <|.. AbstractSearch
@@ -64,6 +66,7 @@ classDiagram
         <<interface>>
         +execute()
         +undo()
+        +getName() String
     }
     Command <|.. PaintStrokeCommand
     Command <|.. SnapshotCommand
@@ -75,8 +78,8 @@ classDiagram
 ## Generators + I/O + Singleton
 ```mermaid
 classDiagram
-    class MazeGenerator { <<interface>> +generate(Grid) }
-    class CorridorMazeGenerator { <<abstract>> +generate(Grid) }
+    class MazeGenerator { <<interface>> +getName() String +generate(Grid, Random) }
+    class CorridorMazeGenerator { <<abstract>> +generate(Grid, Random) }
     MazeGenerator <|.. CorridorMazeGenerator
     MazeGenerator <|.. RandomObstaclesGenerator
     CorridorMazeGenerator <|-- BacktrackerGenerator
@@ -85,7 +88,7 @@ classDiagram
         -SettingsManager instance
         +getInstance() SettingsManager
     }
-    class MazeFileManager { +load(Path) Grid +save(Grid, Path) }
+    class MazeFileManager { +load(Path)$ Grid +save(Grid, Path)$ }
     class HistoryManager { +append(RunRecord) +load() List~RunRecord~ }
     class RunRecord { <<record>> }
     HistoryManager ..> RunRecord
