@@ -1,5 +1,7 @@
 package pathfinder.model;
 
+import pathfinder.exceptions.InvalidGridSizeException;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,12 +34,11 @@ public class Grid {
     /**
      * Creates an empty grid with the start on the left and the end on the right.
      *
-     * @throws IllegalArgumentException if a dimension is outside MIN_SIZE..MAX_SIZE
+     * @throws InvalidGridSizeException if a dimension is outside MIN_SIZE..MAX_SIZE
      */
     public Grid(int rows, int cols) {
         if (rows < MIN_SIZE || rows > MAX_SIZE || cols < MIN_SIZE || cols > MAX_SIZE) {
-            throw new IllegalArgumentException("Grid size must be between " + MIN_SIZE
-                    + " and " + MAX_SIZE + ", got " + rows + "x" + cols);
+            throw new InvalidGridSizeException(rows, cols, MIN_SIZE, MAX_SIZE);
         }
         this.rows = rows;
         this.cols = cols;
