@@ -4,6 +4,7 @@ import pathfinder.algorithm.AlgorithmFactory;
 import pathfinder.controller.EditTool;
 import pathfinder.controller.EditorController;
 import pathfinder.controller.SimulationController;
+import pathfinder.generator.MazeGenerator;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -43,6 +44,12 @@ public class ControlPanel extends JPanel {
     private final JButton stopButton = new JButton("Stop");
     private final JButton clearPathButton = new JButton("Clear path");
     private final JButton clearGridButton = new JButton("Clear grid");
+    private final JButton undoButton = new JButton("Undo");
+    private final JButton redoButton = new JButton("Redo");
+    private final JComboBox<MazeGenerator> generatorBox =
+            new JComboBox<>(MazeGenerator.all().toArray(new MazeGenerator[0]));
+    private final JButton generateButton = new JButton("Generate maze");
+    private boolean running;
 
     public ControlPanel(EditorController editor, SimulationController simulation) {
         this.editor = editor;
@@ -50,9 +57,11 @@ public class ControlPanel extends JPanel {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         add(createAlgorithmSection());
+        add(createMazeSection());
         add(createToolSection());
         add(createEditSection());
         simulation.setRunningListener(this::setRunning);
+        editor.getHistory().addListener(this::updateUndoButtons);
         setRunning(false);
     }
 
@@ -120,12 +129,35 @@ public class ControlPanel extends JPanel {
         return fixHeight(panel);
     }
 
+    private JPanel createMazeSection() {
+        JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
+        panel.setBorder(BorderFactory.createTitledBorder("Maze"));
+        generateButton.addActionListener(e ->
+                editor.generateMaze((MazeGenerator) generatorBox.getSelectedItem()));
+        panel.add(generatorBox);
+        panel.add(generateButton);
+        return fixHeight(panel);
+    }
+
     private JPanel createEditSection() {
         JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
         panel.setBorder(BorderFactory.createTitledBorder("Edit"));
+        JPanel undoRedo = new JPanel(new GridLayout(1, 2, 4, 0));
+        undoButton.addActionListener(e -> editor.undo());
+        redoButton.addActionListener(e -> editor.redo());
+        undoButton.setToolTipText("Ctrl+Z");
+        redoButton.setToolTipText("Ctrl+Y");
+        undoRedo.add(undoButton);
+        undoRedo.add(redoButton);
         clearGridButton.addActionListener(e -> editor.clearGrid());
+        panel.add(undoRedo);
         panel.add(clearGridButton);
         return fixHeight(panel);
+    }
+
+    private void updateUndoButtons() {
+        undoButton.setEnabled(!running && editor.getHistory().canUndo());
+        redoButton.setEnabled(!running && editor.getHistory().canRedo());
     }
 
     private void updateDescription() {
@@ -134,6 +166,10 @@ public class ControlPanel extends JPanel {
 
     /** While a search runs, only Stop and the speed slider stay usable. */
     private void setRunning(boolean running) {
+        this.running = running;
+        updateUndoButtons();
+        generatorBox.setEnabled(!running);
+        generateButton.setEnabled(!running);
         runButton.setEnabled(!running);
         stopButton.setEnabled(running);
         algorithmBox.setEnabled(!running);
