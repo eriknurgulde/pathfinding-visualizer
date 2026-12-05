@@ -49,6 +49,7 @@ public class MainFrame extends JFrame {
     private static final int DEFAULT_COLS = 40;
 
     private final SettingsManager settings = SettingsManager.getInstance();
+    private final Grid grid;
     private final GridPanel gridPanel;
     private final StatusBar statusBar;
     private final EditorController editor;
@@ -60,7 +61,7 @@ public class MainFrame extends JFrame {
         super("Pathfinding Visualizer");
 
         // Model, views and controllers
-        Grid grid = new Grid(
+        grid = new Grid(
                 settings.getInt(SettingsManager.KEY_ROWS, DEFAULT_ROWS, Grid.MIN_SIZE, Grid.MAX_SIZE),
                 settings.getInt(SettingsManager.KEY_COLS, DEFAULT_COLS, Grid.MIN_SIZE, Grid.MAX_SIZE));
         gridPanel = new GridPanel(grid);
@@ -156,6 +157,8 @@ public class MainFrame extends JFrame {
         runMenu.add(item("Stop", KeyEvent.VK_ESCAPE, 0, e -> simulation.stop()));
         runMenu.add(item("Clear path", 0, 0, e -> simulation.clearPath()));
         runMenu.addSeparator();
+        runMenu.add(item("Race algorithms...", KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK,
+                e -> new RaceDialog(this, grid).setVisible(true)));
         runMenu.add(item("Statistics...", KeyEvent.VK_T, InputEvent.CTRL_DOWN_MASK,
                 e -> new StatsDialog(this, new HistoryManager()).setVisible(true)));
 
