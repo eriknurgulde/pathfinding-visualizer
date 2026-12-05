@@ -69,6 +69,22 @@ public class ControlPanel extends JPanel {
         return (String) algorithmBox.getSelectedItem();
     }
 
+    /** Selects an algorithm by name; unknown names (e.g. from an edited settings file) are ignored. */
+    public void setSelectedAlgorithm(String name) {
+        if (AlgorithmFactory.getNames().contains(name)) {
+            algorithmBox.setSelectedItem(name);
+        }
+    }
+
+    public int getSpeed() {
+        return speedSlider.getValue();
+    }
+
+    /** Moving the slider also fires its ChangeListener, which updates the simulation speed. */
+    public void setSpeed(int speed) {
+        speedSlider.setValue(speed);
+    }
+
     /** Selects a tool button from code (keyboard shortcuts). */
     public void selectTool(EditTool tool) {
         if (toolButtons.get(tool).isEnabled()) {
